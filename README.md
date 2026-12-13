@@ -4,12 +4,13 @@
 
 # Opera Music
 
-**A lightweight, 100% local-first music player and library manager for Windows and the Web.**
+**A lightweight, 100% local-first music player and library manager for Windows, Android, and the Web.**
 
 [![CI](https://github.com/Yorunuito/Opera-Music/actions/workflows/ci.yml/badge.svg)](https://github.com/Yorunuito/Opera-Music/actions/workflows/ci.yml)
 [![Release](https://github.com/Yorunuito/Opera-Music/actions/workflows/release.yml/badge.svg)](https://github.com/Yorunuito/Opera-Music/actions/workflows/release.yml)
 [![Version](https://img.shields.io/badge/Version-1.9.1-blue.svg)](#4--run--build-commands)
-[![Platform](https://img.shields.io/badge/Platforms-Windows%2010%2F11%20%7C%20Web-orange.svg)](#desktop-app)
+[![Android](https://img.shields.io/badge/Android-v2.0.0-brightgreen.svg)](#pre-built-binaries-android)
+[![Platform](https://img.shields.io/badge/Platforms-Windows%2010%2F11%20%7C%20Android%208%2B%20%7C%20Web-orange.svg)](#desktop-app)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2022.13.0-brightgreen.svg)](#requirements)
 [![Python](https://img.shields.io/badge/Python%20Engine-%E2%89%A5%203.12-3776AB.svg)](#the-engine)
 [![Author](https://img.shields.io/badge/Author-%E3%83%A8%E3%83%AB%E3%83%8C%E3%82%A4%7CYorunuito-blueviolet.svg)](#license)
@@ -17,19 +18,22 @@
 [![Font License](https://img.shields.io/badge/Font%20License-OFL%201.1-lightgrey.svg)](web/public/fonts/LICENSE-FONTS.txt)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-purple.svg)](#12--security--privacy-notes)
 
-[Download v1.9.1](#pre-built-binaries-windows) · [Quick Start](#development) · [Architecture](#1--architecture) · [CI & Releases](#ci--automated-releases) · [REST API](#rest-api-reference) · [Troubleshooting](#troubleshooting)
+[Download Windows v1.9.1](#pre-built-binaries-windows) · [Download Android v2.0.0](#pre-built-binaries-android) · [Quick Start](#development) · [Architecture](#1--architecture) · [CI & Releases](#ci--automated-releases) · [REST API](#rest-api-reference) · [Troubleshooting](#troubleshooting)
 
 </div>
 
-**Opera Music** is a lightweight, local-first music player and library manager for **Windows** and the **Web** created by **ヨルヌイ|Yorunuito**. Your library database, metadata edits,
+**Opera Music** is a lightweight, local-first music player and library manager for **Windows**, **Android**, and the **Web** created by **ヨルヌイ|Yorunuito**. Your library database, metadata edits,
 cover art and downloads all live **on your disk** — no accounts, no cloud, no uploads, and
-no telemetry of any kind. It runs two ways:
+no telemetry of any kind. It runs three ways:
 
 - **Web** — a Node.js server on your own machine, opened in your browser over `localhost`.
 - **Desktop** — an Electron shell with **full system-tray integration** (now-playing in the
   tray menu, hardware media keys, minimize-to-tray, single-instance). The same Express
   server runs as an embedded child process and the SPA is hosted in a native window.
   An NSIS installer and a portable exe are produced by `npm run dist`.
+- **Android** — a native Kotlin + Jetpack Compose + Media3 APK (`android/`) with an
+  adaptive phone & tablet UI, bundled Python 3 + `yt-dlp` + FFmpeg (no Termux or external
+  server needed), and 100% bidirectional `.zip` backup compatibility with Windows.
 
 **Highlights**
 
@@ -58,6 +62,15 @@ no telemetry of any kind. It runs two ways:
 > **Node requirement:** this app uses the built-in `node:sqlite` module, which requires
 > **Node.js ≥ 22.13.0** (or ≥ 23.4.0). Run `node --version` first. The rest of the stack
 > needs no native modules — everything is pure JavaScript/TypeScript.
+
+### What's New in Android v2.0.0
+
+- **Self-contained APK (`arm64-v8a` & `armeabi-v7a`, Android 8.0+):** bundles Python 3, `yt-dlp`, and FFmpeg directly inside the APK via `youtubedl-android` — zero Termux, root, or external server setup required.
+- **Adaptive Phone & Tablet UI (Jetpack Compose + Material 3):** bottom navigation + swipeable Mini Player on phones, `NavigationRail` + docked Now-Playing side panel on tablets, full Dark / Light / System themes, and live MP4 cover playback.
+- **Native Media3 Background Playback:** ExoPlayer + `MediaSessionService` with lock-screen & notification media controls, gapless queue management, shuffle history, and off-main-thread queue building.
+- **100% Windows ↔ Android Backup Compatibility:** uses the exact same SQLite schema (`opera_data/library.db`) and automatically remaps Windows paths (`C:\...`, `\\?\...`, external folders) to Android storage on import (and vice versa).
+- **Direct Share & Downloader:** share any link from Spotify, YouTube, SoundCloud, Deezer, or Apple Music straight to Opera Music, with in-app YouTube sign-in / `cookies.txt` support, Cancel, and Clear controls.
+- **Gaming Mode on Mobile:** disables animations, ambient glows, and video covers while shrinking SQLite & Coil image caches.
 
 ### What's New in v1.9.1
 
@@ -93,6 +106,7 @@ no telemetry of any kind. It runs two ways:
 - [3 · Key modules](#3--key-modules)
 - [4 · Run & build commands](#4--run--build-commands)
   - [Pre-built Binaries (Windows)](#pre-built-binaries-windows)
+  - [Pre-built Binaries (Android)](#pre-built-binaries-android)
   - [CI & Automated Releases](#ci--automated-releases)
 - [5 · Music playback logic](#5--music-playback-logic)
 - [6 · Folder & favorites management](#6--folder--favorites-management)
@@ -100,6 +114,7 @@ no telemetry of any kind. It runs two ways:
 - [8 · Scaling to 5,000+ tracks](#8--scaling-to-5000-tracks)
 - [9 · Typography](#9--typography)
 - [Desktop app](#desktop-app)
+- [Android app](#android-app)
 - [Scanner: dedup & single-flight safety](#scanner-dedup--single-flight-safety)
 - [Downloads: YouTube → library](#downloads-youtube--library)
 - [Backup & restore](#backup--restore)
@@ -186,6 +201,14 @@ opera-music/
 │   ├── covers/               #   persisted cover art (songId.jpg/png, f-<folderId>.…)
 │   ├── downloads/            #   finished downloads (becomes a scanned source folder)
 │   └── unstream-jobs/        #   engine staging (jail-checked; swept after 72 h)
+│
+├── android/                  # Native Android app (Kotlin + Jetpack Compose + Media3, Android 8+)
+│   ├── app/src/main/java/com/yorunuito/operamusic/
+│   │   ├── data/             #   OperaDatabase (Windows-parity SQLite), scanner, backup/restore
+│   │   ├── downloader/       #   Bundled yt-dlp + FFmpeg, Spotify/Deezer/Apple resolver, cookies
+│   │   ├── player/           #   Media3 ExoPlayer + MediaSessionService + queue controller
+│   │   └── ui/               #   Adaptive Phone/Tablet Compose screens, dialogs & Material 3 theme
+│   └── app/src/test/         #   JVM unit tests (backup path remapper, link resolver, cookies)
 │
 ├── desktop/                  # Electron shell + tray (CommonJS main/preload)
 │   ├── lib/                  #   modular stores (preferences.cjs, windowState.cjs)
@@ -320,6 +343,25 @@ When upgrading, keep the same data directory to open your existing library,
 favorites, folders, play history, and covers. The installer remembers the
 previously selected directory and supports Unicode paths.
 
+### Pre-built Binaries (Android)
+
+The signed **Android 8.0+ (API 26+)** APK for **v2.0.0** bundles Python 3, `yt-dlp`, and FFmpeg (`arm64-v8a` & `armeabi-v7a`) and is published on the
+[Android v2.0.0 Release page](https://github.com/Yorunuito/Opera-Music/releases/tag/android-v2.0.0):
+
+| Package | Description |
+|---|---|
+| [`Opera-Music-Android-2.0.0.apk`](https://github.com/Yorunuito/Opera-Music/releases/download/android-v2.0.0/Opera-Music-Android-2.0.0.apk) | **Self-contained Signed APK:** Full phone & tablet app with bundled Python + yt-dlp + FFmpeg |
+| [`Opera-Music-Android-2.0.0.sha256`](https://github.com/Yorunuito/Opera-Music/releases/download/android-v2.0.0/Opera-Music-Android-2.0.0.sha256) | **Checksum:** SHA-256 verification hash for the Android APK |
+
+### Building & testing Android
+
+Requires **JDK 21** and Android SDK (`compileSdk 34`):
+
+```bash
+cd android
+./gradlew testDebugUnitTest lintDebug assembleRelease --no-daemon
+```
+
 ### Requirements
 
 | | |
@@ -410,7 +452,7 @@ cd engine && uv run pytest -q
 
 Two GitHub Actions workflows keep every commit and release verified on `windows-latest`:
 
-- **CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** runs on every push/PR to `main` (and `workflow_dispatch`) — installs Node 24 + Python 3.12 + `uv`, typechecks `server`/`web`/`desktop`, runs `npm run build`, and executes `pytest`, `npm test`, `npm run test:hunt`, `npm run test:sweep`, and `node scripts/test_v189.cjs`.
+- **CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** runs on every push/PR to `main` (and `workflow_dispatch`) — runs the Windows Node 24 + Python 3.12 suite (`typecheck`, `npm run build`, `pytest`, `npm test`, `npm run test:hunt`, `npm run test:sweep`, `node scripts/test_v189.cjs`) and the Android JDK 21 job (`testDebugUnitTest`, `lintDebug`).
 - **Release ([`.github/workflows/release.yml`](.github/workflows/release.yml)):** triggers on `v*` tag pushes (or `workflow_dispatch`) — verifies version parity across all `package.json` manifests, runs the full test suite, builds the Windows NSIS + Portable installers via `npm run dist` (including the bare-`PATH` relocation smoke test), generates `SHA256SUMS.txt`, and publishes the GitHub Release.
 
 ### Exposing the app on your LAN
@@ -582,6 +624,17 @@ npm run dist         # build → stage deps → stage engine runtime → electro
 - **Custom installer page** (`build/installer.nsh`) — asks where library data should live,
   writes `opera-music.conf`, and on uninstall offers to delete *only* the database and
   covers (never a `RMDir /r` over a folder the user pointed at their music).
+---
+
+## Android app
+
+The native Android app lives in `android/` (`com.yorunuito.operamusic`, `minSdk 26`, `targetSdk 34`) and shares the exact local-first data model as the Windows desktop app:
+
+- **Local storage (`opera_data/`):** `library.db`, `covers/`, `downloads/`, `imported/`, and `youtube_cookies.txt` live inside the app's private `filesDir/opera_data/`.
+- **Media scanning:** scans device audio via `MediaStore` (with `READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE`) or custom folders via Android's Storage Access Framework (`OpenDocumentTree`), deduplicating by path and partial SHA-256.
+- **Windows ↔ Android Backup & Restore:** import any `.zip` backup exported from Windows Opera Music (even with external folders or `\\?\` Windows paths) or export your Android library back to Windows.
+- **Self-contained Downloader:** resolves Spotify, Deezer, Apple Music, SoundCloud, and YouTube links (including short links and Android Share intents), and downloads via the bundled `yt-dlp` + FFmpeg runtime with optional YouTube sign-in / `cookies.txt` for VPN bot checks.
+- **Adaptive UI & Gaming Mode:** responsive phone (`NavigationBar` + `MiniPlayerBar`) and tablet (`NavigationRail` + docked Now-Playing panel) layouts with full Dark / Light / System themes and a RAM-saving Gaming Mode.
 ---
 
 ## Scanner: dedup & single-flight safety
