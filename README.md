@@ -345,13 +345,13 @@ previously selected directory and supports Unicode paths.
 
 ### Pre-built Binaries (Android)
 
-The signed **Android 8.0+ (API 26+)** APK for **v2.0.0** bundles Python 3, `yt-dlp`, and FFmpeg (`arm64-v8a` & `armeabi-v7a`) and is published on the
-[Android v2.0.0 Release page](https://github.com/Yorunuito/Opera-Music/releases/tag/android-v2.0.0):
+The signed **Android 8.0+ (API 26+)** APK for **v2.0.0** bundles Python 3, `yt-dlp`, and FFmpeg (`arm64-v8a` & `armeabi-v7a`) and is published alongside Windows on the
+[Releases page](https://github.com/Yorunuito/Opera-Music/releases/latest):
 
 | Package | Description |
 |---|---|
-| [`Opera-Music-Android-2.0.0.apk`](https://github.com/Yorunuito/Opera-Music/releases/download/android-v2.0.0/Opera-Music-Android-2.0.0.apk) | **Self-contained Signed APK:** Full phone & tablet app with bundled Python + yt-dlp + FFmpeg |
-| [`Opera-Music-Android-2.0.0.sha256`](https://github.com/Yorunuito/Opera-Music/releases/download/android-v2.0.0/Opera-Music-Android-2.0.0.sha256) | **Checksum:** SHA-256 verification hash for the Android APK |
+| [`Opera-Music-Android-2.0.0.apk`](https://github.com/Yorunuito/Opera-Music/releases/download/v1.9.1/Opera-Music-Android-2.0.0.apk) | **Self-contained Signed APK:** Full phone & tablet app with bundled Python + yt-dlp + FFmpeg |
+| [`Opera-Music-Android-2.0.0.sha256`](https://github.com/Yorunuito/Opera-Music/releases/download/v1.9.1/Opera-Music-Android-2.0.0.sha256) | **Checksum:** SHA-256 verification hash for the Android APK |
 
 ### Building & testing Android
 
