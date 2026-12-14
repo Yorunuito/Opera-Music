@@ -1,12 +1,15 @@
 package com.yorunuito.operamusic.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode as AnimRepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +22,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,24 +53,54 @@ fun SongRow(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bg = if (isCurrent) OperaGreen.copy(alpha = 0.11f) else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+    val interaction = remember { MutableInteractionSource() }
+    val bg by animateColorAsState(
+        targetValue = if (isCurrent) OperaGreen.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+        animationSpec = tween(if (gamingMode) 0 else 220),
+        label = "songRowBg",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .padding(vertical = 2.dp)
+            .pressScale(interaction, gamingMode, pressedScale = 0.985f)
+            .clip(RoundedCornerShape(14.dp))
             .background(bg)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(),
+                onClick = onClick,
+            )
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OperaCoverArt(
-            coverFile = coverFile,
-            isVideo = song.coverVideo == 1,
-            gamingMode = gamingMode,
-            contentDescription = song.displayTitle,
-            modifier = Modifier.size(48.dp),
-            cornerRadius = 6.dp,
-        )
+        if (isCurrent) {
+            Box(
+                modifier = Modifier
+                    .width(3.5.dp)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(OperaGreen),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Box(
+            modifier = Modifier
+                .size(50.dp)
+                .then(
+                    if (isCurrent) Modifier.border(1.5.dp, OperaGreen, RoundedCornerShape(10.dp))
+                    else Modifier,
+                ),
+        ) {
+            OperaCoverArt(
+                coverFile = coverFile,
+                isVideo = song.coverVideo == 1,
+                gamingMode = gamingMode,
+                contentDescription = song.displayTitle,
+                modifier = Modifier.size(50.dp),
+                cornerRadius = 10.dp,
+            )
+        }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -98,13 +131,11 @@ fun SongRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onToggleFavorite) {
-            Icon(
-                imageVector = if (song.favorite == 1) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = "Favorite",
-                tint = if (song.favorite == 1) OperaGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        AnimatedFavoriteButton(
+            isFavorite = song.favorite == 1,
+            gamingMode = gamingMode,
+            onClick = onToggleFavorite,
+        )
         IconButton(onClick = onMore) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
@@ -126,39 +157,47 @@ fun EqualizerBars(
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.height(14.dp),
         ) {
-            Box(Modifier.width(3.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
-            Box(Modifier.width(3.dp).height(12.dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
-            Box(Modifier.width(3.dp).height(8.dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+            Box(Modifier.width(2.5.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+            Box(Modifier.width(2.5.dp).height(12.dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+            Box(Modifier.width(2.5.dp).height(8.dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+            Box(Modifier.width(2.5.dp).height(10.dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
         }
         return
     }
 
     val inf = rememberInfiniteTransition(label = "eq")
     val h1 by inf.animateFloat(
-        initialValue = 0.35f,
+        initialValue = 0.30f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(420), AnimRepeatMode.Reverse),
         label = "eq1",
     )
     val h2 by inf.animateFloat(
-        initialValue = 0.9f,
-        targetValue = 0.3f,
+        initialValue = 0.92f,
+        targetValue = 0.28f,
         animationSpec = infiniteRepeatable(tween(520), AnimRepeatMode.Reverse),
         label = "eq2",
     )
     val h3 by inf.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(tween(380), AnimRepeatMode.Reverse),
+        initialValue = 0.42f,
+        targetValue = 0.96f,
+        animationSpec = infiniteRepeatable(tween(370), AnimRepeatMode.Reverse),
         label = "eq3",
+    )
+    val h4 by inf.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(460), AnimRepeatMode.Reverse),
+        label = "eq4",
     )
     Row(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
         modifier = Modifier.height(14.dp),
     ) {
-        Box(Modifier.width(3.dp).height((14 * h1).dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
-        Box(Modifier.width(3.dp).height((14 * h2).dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
-        Box(Modifier.width(3.dp).height((14 * h3).dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+        Box(Modifier.width(2.5.dp).height((14 * h1).dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+        Box(Modifier.width(2.5.dp).height((14 * h2).dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+        Box(Modifier.width(2.5.dp).height((14 * h3).dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
+        Box(Modifier.width(2.5.dp).height((14 * h4).dp).clip(RoundedCornerShape(2.dp)).background(OperaGreen))
     }
 }

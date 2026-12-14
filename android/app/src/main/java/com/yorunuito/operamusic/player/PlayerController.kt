@@ -3,6 +3,7 @@ package com.yorunuito.operamusic.player
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.media3.common.MediaItem
@@ -64,6 +65,14 @@ class PlayerController(
     private var internalJump = false
     private val playGeneration = AtomicLong(0L)
 
+    private inline fun runOnMain(crossinline block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block()
+        } else {
+            scope.launch(Dispatchers.Main.immediate) { block() }
+        }
+    }
+
     init {
         connectController()
         scope.launch(Dispatchers.IO) {
@@ -106,10 +115,11 @@ class PlayerController(
                         controller = mc
                         applyRepeatToPlayer(mc, _state.value.repeat)
                         mc.addListener(playerListener)
+                        val initiallyEmpty = mc.mediaItemCount == 0
                         scope.launch(Dispatchers.IO) {
                             val vol = repository.getSettings().volume
                             val cur = _state.value
-                            val items = if (mc.mediaItemCount == 0 && cur.queue.isNotEmpty() && cur.currentIndex in cur.queue.indices) {
+                            val items = if (initiallyEmpty && cur.queue.isNotEmpty() && cur.currentIndex in cur.queue.indices) {
                                 cur.queue.map { buildMediaItem(it) }
                             } else {
                                 null
@@ -279,9 +289,14 @@ class PlayerController(
         val insertAt = (curIdx + 1).coerceAtMost(mutable.size)
         mutable.add(insertAt, song)
         _state.value = curState.copy(queue = mutable, currentIndex = curIdx)
-        controller?.let { mc ->
-            if (existingIdx >= 0) mc.removeMediaItem(existingIdx)
-            mc.addMediaItem(insertAt, buildMediaItem(song))
+        scope.launch(Dispatchers.IO) {
+            val mediaItem = buildMediaItem(song)
+            withContext(Dispatchers.Main.immediate) {
+                controller?.let { mc ->
+                    if (existingIdx >= 0 && existingIdx < mc.mediaItemCount) mc.removeMediaItem(existingIdx)
+                    mc.addMediaItem(insertAt.coerceAtMost(mc.mediaItemCount), mediaItem)
+                }
+            }
         }
     }
 
@@ -295,102 +310,129 @@ class PlayerController(
         if (curState.queue.any { it.id == song.id }) return
         val updated = curState.queue + song
         _state.value = curState.copy(queue = updated)
-        controller?.addMediaItem(buildMediaItem(song))
+        scope.launch(Dispatchers.IO) {
+            val mediaItem = buildMediaItem(song)
+            withContext(Dispatchers.Main.immediate) {
+                controller?.addMediaItem(mediaItem)
+            }
+        }
     }
 
     fun removeFromQueue(index: Int) {
-        val curState = _state.value
-        if (index !in curState.queue.indices || index == curState.currentIndex) return
-        val mutable = curState.queue.toMutableList()
-        mutable.removeAt(index)
-        val newCur = if (index < curState.currentIndex) curState.currentIndex - 1 else curState.currentIndex
-        _state.value = curState.copy(queue = mutable, currentIndex = newCur)
-        controller?.removeMediaItem(index)
+        runOnMain {
+            val curState = _state.value
+            if (index !in curState.queue.indices || index == curState.currentIndex) return@runOnMain
+            val mutable = curState.queue.toMutableList()
+            mutable.removeAt(index)
+            val newCur = if (index < curState.currentIndex) curState.currentIndex - 1 else curState.currentIndex
+            _state.value = curState.copy(queue = mutable, currentIndex = newCur)
+            controller?.let { mc ->
+                if (index < mc.mediaItemCount) mc.removeMediaItem(index)
+            }
+        }
     }
 
     fun moveQueueItem(fromIndex: Int, toIndex: Int) {
-        val curState = _state.value
-        if (fromIndex !in curState.queue.indices || toIndex !in curState.queue.indices) return
-        if (fromIndex == toIndex || fromIndex == curState.currentIndex || toIndex == curState.currentIndex) return
-        val mutable = curState.queue.toMutableList()
-        val item = mutable.removeAt(fromIndex)
-        mutable.add(toIndex, item)
-        val newCur = when {
-            curState.currentIndex in (fromIndex + 1)..toIndex -> curState.currentIndex - 1
-            curState.currentIndex in toIndex until fromIndex -> curState.currentIndex + 1
-            else -> curState.currentIndex
+        runOnMain {
+            val curState = _state.value
+            if (fromIndex !in curState.queue.indices || toIndex !in curState.queue.indices) return@runOnMain
+            if (fromIndex == toIndex || fromIndex == curState.currentIndex || toIndex == curState.currentIndex) return@runOnMain
+            val mutable = curState.queue.toMutableList()
+            val item = mutable.removeAt(fromIndex)
+            mutable.add(toIndex, item)
+            val newCur = when {
+                curState.currentIndex in (fromIndex + 1)..toIndex -> curState.currentIndex - 1
+                curState.currentIndex in toIndex until fromIndex -> curState.currentIndex + 1
+                else -> curState.currentIndex
+            }
+            _state.value = curState.copy(queue = mutable, currentIndex = newCur)
+            controller?.let { mc ->
+                if (fromIndex < mc.mediaItemCount && toIndex < mc.mediaItemCount) {
+                    mc.moveMediaItem(fromIndex, toIndex)
+                }
+            }
         }
-        _state.value = curState.copy(queue = mutable, currentIndex = newCur)
-        controller?.moveMediaItem(fromIndex, toIndex)
     }
 
     fun jumpToQueueIndex(index: Int) {
-        val curState = _state.value
-        if (index !in curState.queue.indices) return
-        _state.value = curState.copy(currentIndex = index)
-        controller?.let { mc ->
-            internalJump = true
-            try {
-                mc.seekTo(index, 0L)
-                mc.play()
-            } finally {
-                internalJump = false
+        runOnMain {
+            val curState = _state.value
+            if (index !in curState.queue.indices) return@runOnMain
+            _state.value = curState.copy(currentIndex = index)
+            controller?.let { mc ->
+                internalJump = true
+                try {
+                    mc.seekTo(index, 0L)
+                    mc.play()
+                } finally {
+                    internalJump = false
+                }
             }
+            recordCurrentIfNeeded(curState.queue[index], force = true)
         }
-        recordCurrentIfNeeded(curState.queue[index], force = true)
     }
 
     fun togglePlay() {
-        val mc = controller ?: return
-        if (mc.isPlaying) mc.pause() else mc.play()
+        runOnMain {
+            val mc = controller ?: return@runOnMain
+            if (mc.isPlaying) mc.pause() else mc.play()
+        }
     }
 
     fun seekTo(positionMs: Long) {
-        val clamped = positionMs.coerceAtLeast(0L)
-        _state.value = _state.value.copy(positionMs = clamped)
-        controller?.seekTo(clamped)
+        runOnMain {
+            val clamped = positionMs.coerceAtLeast(0L)
+            _state.value = _state.value.copy(positionMs = clamped)
+            controller?.seekTo(clamped)
+        }
     }
 
     fun seekBy(deltaMs: Long) {
-        val cur = controller?.currentPosition ?: _state.value.positionMs
-        val dur = controller?.duration?.takeIf { it > 0 } ?: Long.MAX_VALUE
-        seekTo((cur + deltaMs).coerceIn(0L, dur))
+        runOnMain {
+            val cur = controller?.currentPosition ?: _state.value.positionMs
+            val dur = controller?.duration?.takeIf { it > 0 } ?: Long.MAX_VALUE
+            seekTo((cur + deltaMs).coerceIn(0L, dur))
+        }
     }
 
     fun next() {
-        val cur = _state.value
-        if (cur.queue.isEmpty()) return
-        val nextIdx = if (cur.shuffle && cur.queue.size > 1) {
-            if (cur.currentIndex >= 0) shuffleHistory.addLast(cur.currentIndex)
-            var pick = Random.nextInt(cur.queue.size)
-            if (pick == cur.currentIndex) pick = (pick + 1) % cur.queue.size
-            pick
-        } else {
-            val candidate = cur.currentIndex + 1
-            if (candidate < cur.queue.size) candidate
-            else if (cur.repeat == RepeatMode.ALL) 0
-            else return
+        runOnMain {
+            val cur = _state.value
+            if (cur.queue.isEmpty()) return@runOnMain
+            val nextIdx = if (cur.shuffle && cur.queue.size > 1) {
+                if (cur.currentIndex >= 0) shuffleHistory.addLast(cur.currentIndex)
+                var pick = Random.nextInt(cur.queue.size)
+                if (pick == cur.currentIndex) pick = (pick + 1) % cur.queue.size
+                pick
+            } else {
+                val candidate = cur.currentIndex + 1
+                if (candidate < cur.queue.size) candidate
+                else if (cur.repeat == RepeatMode.ALL) 0
+                else return@runOnMain
+            }
+            jumpToQueueIndex(nextIdx)
         }
-        jumpToQueueIndex(nextIdx)
     }
 
     fun prev() {
-        val cur = _state.value
-        if (cur.queue.isEmpty()) return
-        val pos = controller?.currentPosition ?: cur.positionMs
-        if (pos > 3000L) {
-            seekTo(0L)
-            return
+        runOnMain {
+            val cur = _state.value
+            if (cur.queue.isEmpty()) return@runOnMain
+            val pos = controller?.currentPosition ?: cur.positionMs
+            if (pos > 3000L) {
+                seekTo(0L)
+                return@runOnMain
+            }
+            val prevIdx = if (cur.shuffle && shuffleHistory.isNotEmpty()) {
+                shuffleHistory.removeLast()
+            } else {
+                val candidate = cur.currentIndex - 1
+                if (candidate >= 0) candidate
+                else if (cur.repeat == RepeatMode.ALL) cur.queue.lastIndex
+                else 0
+            }
+            jumpToQueueIndex(prevIdx)
         }
-        val prevIdx = if (cur.shuffle && shuffleHistory.isNotEmpty()) {
-            shuffleHistory.removeLast()
-        } else {
-            val candidate = cur.currentIndex - 1
-            if (candidate >= 0) candidate
-            else if (cur.repeat == RepeatMode.ALL) cur.queue.lastIndex
-            else 0
-        }
-        jumpToQueueIndex(prevIdx)
     }
 
     fun toggleShuffle() {
@@ -416,32 +458,36 @@ class PlayerController(
     }
 
     fun setRepeat(mode: RepeatMode) {
-        if (_state.value.repeat == mode) return
-        _state.value = _state.value.copy(repeat = mode)
-        controller?.let { applyRepeatToPlayer(it, mode) }
-        scope.launch(Dispatchers.IO) {
-            val s = repository.getSettings()
-            repository.updateSettings(s.copy(repeatMode = mode))
+        runOnMain {
+            if (_state.value.repeat == mode) return@runOnMain
+            _state.value = _state.value.copy(repeat = mode)
+            controller?.let { applyRepeatToPlayer(it, mode) }
+            scope.launch(Dispatchers.IO) {
+                val s = repository.getSettings()
+                repository.updateSettings(s.copy(repeatMode = mode))
+            }
         }
     }
 
     fun stopAndClearQueue() {
-        playGeneration.incrementAndGet()
-        pendingPlay = false
-        shuffleHistory.clear()
-        lastRecordedSongId = null
-        stopPolling()
-        controller?.let { mc ->
-            mc.stop()
-            mc.clearMediaItems()
+        runOnMain {
+            playGeneration.incrementAndGet()
+            pendingPlay = false
+            shuffleHistory.clear()
+            lastRecordedSongId = null
+            stopPolling()
+            controller?.let { mc ->
+                mc.stop()
+                mc.clearMediaItems()
+            }
+            _state.value = _state.value.copy(
+                queue = emptyList(),
+                currentIndex = -1,
+                isPlaying = false,
+                positionMs = 0L,
+                durationMs = 0L,
+            )
         }
-        _state.value = _state.value.copy(
-            queue = emptyList(),
-            currentIndex = -1,
-            isPlaying = false,
-            positionMs = 0L,
-            durationMs = 0L,
-        )
     }
 
     fun refreshSongInQueue(updated: Song) {
@@ -450,16 +496,18 @@ class PlayerController(
     }
 
     fun removeSongFromQueueById(songId: Long) {
-        val cur = _state.value
-        val idx = cur.queue.indexOfFirst { it.id == songId }
-        if (idx < 0) return
-        if (idx == cur.currentIndex) {
-            controller?.stop()
-            val mutable = cur.queue.toMutableList()
-            mutable.removeAt(idx)
-            _state.value = cur.copy(queue = mutable, currentIndex = -1, isPlaying = false)
-        } else {
-            removeFromQueue(idx)
+        runOnMain {
+            val cur = _state.value
+            val idx = cur.queue.indexOfFirst { it.id == songId }
+            if (idx < 0) return@runOnMain
+            if (idx == cur.currentIndex) {
+                controller?.stop()
+                val mutable = cur.queue.toMutableList()
+                mutable.removeAt(idx)
+                _state.value = cur.copy(queue = mutable, currentIndex = -1, isPlaying = false)
+            } else {
+                removeFromQueue(idx)
+            }
         }
     }
 

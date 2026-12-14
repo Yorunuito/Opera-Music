@@ -16,7 +16,7 @@ android {
         applicationId = "com.yorunuito.operamusic"
         minSdk = 26
         targetSdk = 34
-        versionCode = 207
+        versionCode = 210
         versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

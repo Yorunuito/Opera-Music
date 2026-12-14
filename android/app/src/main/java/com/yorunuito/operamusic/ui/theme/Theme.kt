@@ -21,35 +21,35 @@ val OperaGreen = Color(0xFF1DB954)
 val OperaGreenBright = Color(0xFF1ED760)
 val OperaGreenInkLight = Color(0xFF0F7A33)
 
-val DarkBlack = Color(0xFF000000)
-val DarkSurface = Color(0xFF0A0A0A)
-val DarkCard = Color(0xFF181818)
-val DarkElevated = Color(0xFF222222)
-val DarkBorder = Color(0xFF2A2A2A)
-val DarkText = Color(0xFFF5F5F5)
-val DarkTextSub = Color(0xFFBBBBBB)
-val DarkTextDim = Color(0xFF888888)
+val DarkBlack = Color(0xFF050505)
+val DarkSurface = Color(0xFF080808)
+val DarkCard = Color(0xFF141414)
+val DarkElevated = Color(0xFF1E1E1E)
+val DarkBorder = Color(0xFF282828)
+val DarkText = Color(0xFFF6F6F6)
+val DarkTextSub = Color(0xFFB5B5B5)
+val DarkTextDim = Color(0xFF828282)
 
-val LightChrome = Color(0xFFE5E5E5)
-val LightSurface = Color(0xFFFFFFFF)
-val LightCard = Color(0xFFFAFAFA)
-val LightElevated = Color(0xFFEEEEEE)
-val LightBorder = Color(0xFFE2E2E2)
-val LightText = Color(0xFF111111)
-val LightTextSub = Color(0xFF444444)
+val LightChrome = Color(0xFFECEEF1)
+val LightSurface = Color(0xFFF5F6F8)
+val LightCard = Color(0xFFFFFFFF)
+val LightElevated = Color(0xFFEDEFF2)
+val LightBorder = Color(0xFFDDE1E6)
+val LightText = Color(0xFF101214)
+val LightTextSub = Color(0xFF4D545C)
 
 private val OperaDarkScheme = darkColorScheme(
     primary = OperaGreen,
-    onPrimary = Color(0xFF0A0A0A),
-    primaryContainer = Color(0xFF133A22),
+    onPrimary = Color(0xFF080808),
+    primaryContainer = Color(0xFF123820),
     onPrimaryContainer = OperaGreenBright,
     secondary = OperaGreenBright,
-    onSecondary = Color(0xFF0A0A0A),
-    secondaryContainer = Color(0xFF262626),
+    onSecondary = Color(0xFF080808),
+    secondaryContainer = Color(0xFF242424),
     onSecondaryContainer = DarkText,
     tertiary = OperaGreenBright,
-    onTertiary = Color(0xFF0A0A0A),
-    tertiaryContainer = Color(0xFF1F2A22),
+    onTertiary = Color(0xFF080808),
+    tertiaryContainer = Color(0xFF1A2A20),
     onTertiaryContainer = DarkText,
     background = DarkBlack,
     onBackground = DarkText,
@@ -59,30 +59,30 @@ private val OperaDarkScheme = darkColorScheme(
     onSurfaceVariant = DarkTextSub,
     surfaceTint = Color.Transparent,
     surfaceContainerLowest = DarkBlack,
-    surfaceContainerLow = Color(0xFF111111),
+    surfaceContainerLow = Color(0xFF101010),
     surfaceContainer = DarkCard,
     surfaceContainerHigh = DarkElevated,
-    surfaceContainerHighest = Color(0xFF2C2C2C),
+    surfaceContainerHighest = Color(0xFF292929),
     inverseSurface = Color(0xFF222222),
     inverseOnSurface = DarkText,
     outline = DarkBorder,
-    outlineVariant = Color(0xFF222222),
-    error = Color(0xFFE05A5A),
+    outlineVariant = Color(0xFF1F1F1F),
+    error = Color(0xFFE56060),
     onError = Color.White,
 )
 
 private val OperaLightScheme = lightColorScheme(
     primary = OperaGreen,
-    onPrimary = Color(0xFF0A0A0A),
-    primaryContainer = Color(0xFFD7F5E1),
+    onPrimary = Color(0xFF080808),
+    primaryContainer = Color(0xFFD5F5E0),
     onPrimaryContainer = Color(0xFF0A4D21),
     secondary = OperaGreenInkLight,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE4E4E4),
+    secondaryContainer = Color(0xFFE4E7EB),
     onSecondaryContainer = LightText,
     tertiary = OperaGreenInkLight,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE6F4EA),
+    tertiaryContainer = Color(0xFFE5F4EB),
     onTertiaryContainer = LightText,
     background = LightChrome,
     onBackground = LightText,
@@ -91,15 +91,15 @@ private val OperaLightScheme = lightColorScheme(
     surfaceVariant = LightCard,
     onSurfaceVariant = LightTextSub,
     surfaceTint = Color.Transparent,
-    surfaceContainerLowest = LightSurface,
-    surfaceContainerLow = Color(0xFFF4F4F4),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFAFAFB),
     surfaceContainer = LightCard,
     surfaceContainerHigh = LightElevated,
-    surfaceContainerHighest = Color(0xFFE3E3E3),
+    surfaceContainerHighest = Color(0xFFE2E5E9),
     inverseSurface = Color(0xFF222222),
     inverseOnSurface = Color.White,
     outline = LightBorder,
-    outlineVariant = Color(0xFFDCDCDC),
+    outlineVariant = Color(0xFFE8EBEF),
     error = Color(0xFFD32F2F),
     onError = Color.White,
 )
@@ -108,28 +108,39 @@ private val OperaTypography = Typography(
     headlineMedium = TextStyle(
         fontWeight = FontWeight.ExtraBold,
         fontSize = 26.sp,
+        lineHeight = 32.sp,
         letterSpacing = (-0.5).sp,
     ),
     titleLarge = TextStyle(
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
+        lineHeight = 26.sp,
         letterSpacing = (-0.2).sp,
     ),
     titleMedium = TextStyle(
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
+        lineHeight = 22.sp,
     ),
     bodyLarge = TextStyle(
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
+        lineHeight = 21.sp,
     ),
     bodyMedium = TextStyle(
         fontWeight = FontWeight.Normal,
         fontSize = 13.5.sp,
+        lineHeight = 19.sp,
     ),
     labelMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
+        lineHeight = 16.sp,
+    ),
+    labelSmall = TextStyle(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
     ),
 )
 
